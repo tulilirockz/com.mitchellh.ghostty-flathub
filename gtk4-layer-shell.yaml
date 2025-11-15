@@ -1,0 +1,6 @@
+name: gtk4-layer-shell
+buildsystem: meson
+sources:
+  - type: archive
+    url: https://deps.files.ghostty.org/gtk4-layer-shell-1.1.0.tar.gz
+    sha256: 98284281260a5eef5b4f63a55f16c4bf6a788a1020a6db037ecb0f71fa336988

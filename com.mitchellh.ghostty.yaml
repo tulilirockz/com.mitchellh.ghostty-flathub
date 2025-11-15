@@ -1,0 +1,68 @@
+app-id: com.mitchellh.ghostty
+runtime: org.gnome.Platform
+runtime-version: "49"
+sdk: org.gnome.Sdk
+command: ghostty
+finish-args:
+  # use host PTS namespace
+  - --device=all
+  - --device=dri
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  # So we can escape the sandbox
+  - --talk-name=org.freedesktop.Flatpak
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.ziglang
+build-options:
+  append-path: /usr/lib/sdk/ziglang
+cleanup:
+  - /include
+  - /lib/girepository-1.0
+  - /lib/pkgconfig
+  - /share/gir-1.0
+  - /share/pkgconfig
+  - /share/vala
+  - "*.la"
+  - "*.a"
+  - "*.so"
+
+modules:
+  # Zig searches for dependencies on /app instead of /usr and it fails to find bzip2
+  - name: bzip2-redirect
+    buildsystem: simple
+    build-commands:
+      - install -Dm644 libbzip2.so /app/lib/libbzip2.so
+    sources:
+      - type: inline
+        contents: INPUT(libbz2.so)
+        dest-filename: libbzip2.so
+
+  - gtk4-layer-shell.yaml
+
+  - name: ghostty
+    buildsystem: simple
+    cleanup:
+      - /lib/debug
+    build-commands:
+      - zig build
+        -Doptimize=ReleaseFast
+        -Dcpu=baseline
+        -Dflatpak=true
+        -Dstrip=false
+        -Demit-docs=false
+        -fno-sys=oniguruma
+        --prefix /app
+        --search-prefix /app
+        --system $PWD/vendor/p
+    sources:
+      - type: git
+        url: https://github.com/ghostty-org/ghostty.git
+        commit: 89e23e9190a06cb132ff53ca9d71eb4aa86a2309
+        x-checker-data:
+          type: anitya
+          project-id: 376250
+          stable-only: true
+          url-template: https://github.com/ghostty-org/ghostty/archive/refs/tags/v${version}.tar.gz
+
+      - zig-packages.json
